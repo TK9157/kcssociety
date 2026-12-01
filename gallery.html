@@ -521,6 +521,155 @@
       color: #fff;
     }
 
+    /* WhatsApp Share Popover above bottom dock */
+    .wa-popover-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(2, 6, 23, 0.35);
+    }
+
+    .wa-popover-backdrop.open {
+      display: block;
+    }
+
+    .wa-popover {
+      display: none;
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 95;
+      width: min(410px, calc(100vw - 24px));
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 16px;
+      border: 2px solid var(--whatsapp);
+      box-shadow: 0 18px 45px rgba(2, 6, 23, 0.32);
+      padding: 16px 18px 18px;
+      animation: waPopIn 0.2s ease-out;
+    }
+
+    .wa-popover.open {
+      display: block;
+    }
+
+    @keyframes waPopIn {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    .wa-popover-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+
+    .wa-popover-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .wa-popover-close {
+      background: #f1f5f9;
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 16px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .wa-popover-close:hover {
+      background: #e2e8f0;
+      color: var(--navy);
+    }
+
+    .wa-popover-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0 0 12px;
+      line-height: 1.45;
+    }
+
+    .wa-input-group {
+      display: flex;
+      align-items: center;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f8fafc;
+      margin-bottom: 6px;
+    }
+
+    .wa-input-group:focus-within {
+      border-color: var(--whatsapp);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+    }
+
+    .wa-prefix {
+      padding: 10px 12px;
+      background: #e2e8f0;
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 14px;
+      border-right: 1px solid #cbd5e1;
+      user-select: none;
+    }
+
+    .wa-phone-input {
+      border: none;
+      outline: none;
+      background: transparent;
+      padding: 10px 12px;
+      font-size: 14px;
+      width: 100%;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .wa-phone-error {
+      font-size: 12px;
+      color: #dc2626;
+      min-height: 16px;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .wa-open-btn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      background: var(--whatsapp);
+      color: #fff;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.18s ease, transform 0.15s ease;
+    }
+
+    .wa-open-btn:hover {
+      background: #15803d;
+      transform: translateY(-1px);
+    }
+
     /* Lightbox */
     #lightbox {
       display: none;
@@ -727,6 +876,33 @@
         data-en="Load More Photos" data-ml="കൂടുതൽ ചിത്രങ്ങൾ കാണുക">Load More Photos</button>
     </div>
   </main>
+
+  <!-- WhatsApp Share Popover (Desktop / Optional Phone Input) -->
+  <div id="waPopoverBackdrop" class="wa-popover-backdrop" onclick="closeWhatsAppPopover()"></div>
+  <div id="waPopover" class="wa-popover" role="dialog" aria-modal="true" aria-labelledby="waPopoverTitle">
+    <div class="wa-popover-header">
+      <div class="wa-popover-title" id="waPopoverTitle">
+        <span>💬</span>
+        <span data-en="Send to WhatsApp" data-ml="വാട്സ്ആപ്പിലേക്ക് അയക്കുക">Send to WhatsApp</span>
+      </div>
+      <button type="button" class="wa-popover-close" aria-label="Close" onclick="closeWhatsAppPopover()">×</button>
+    </div>
+    <p class="wa-popover-sub" id="waPopoverSub"
+      data-en="Leave blank to choose any chat/group in WhatsApp, or enter a 10-digit Indian mobile number."
+      data-ml="വാട്സ്ആപ്പിൽ ഏതെങ്കിലും ചാറ്റ്/ഗ്രൂപ്പ് തിരഞ്ഞെടുക്കാൻ ഒഴിച്ചിടുക, അല്ലെങ്കിൽ 10 അക്ക നമ്പർ നൽകുക.">
+      Leave blank to choose any chat/group in WhatsApp, or enter a 10-digit Indian mobile number.
+    </p>
+    <div class="wa-input-group">
+      <span class="wa-prefix">+91</span>
+      <input type="tel" id="waPhoneInput" class="wa-phone-input" inputmode="numeric" maxlength="14"
+        placeholder="Enter WhatsApp number (optional)"
+        aria-label="Enter WhatsApp number (optional)">
+    </div>
+    <div id="waPhoneError" class="wa-phone-error"></div>
+    <button type="button" id="waOpenBtn" class="wa-open-btn" onclick="submitWhatsAppPopover()">
+      💬 <span data-en="Open WhatsApp" data-ml="വാട്സ്ആപ്പ് തുറക്കുക">Open WhatsApp</span>
+    </button>
+  </div>
 
   <!-- Floating Multi-Select Action Tray -->
   <div id="multiSelectTray" class="multi-select-tray" aria-live="polite">
@@ -1052,6 +1228,7 @@
 
     function clearSelection() {
       selectedPhotos.clear();
+      closeWhatsAppPopover();
       renderPhotoGrid();
       updateTray();
       updateLightboxControls();
@@ -1126,60 +1303,144 @@
       }
     }
 
+    let pendingWhatsAppItems = [];
+
+    function buildWhatsAppMessage(items) {
+      const headerLine = items.length === 1
+        ? '📸 *KCSSTVM Event Photo:*'
+        : `📸 *KCSSTVM Event Photos (${items.length} selected):*`;
+      const linksList = items.map((p, idx) => {
+        const directUrl = p.directDownloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(p.id)}`;
+        return `${idx + 1}. ${p.name || 'Photo'}\n${directUrl}`;
+      }).join('\n\n');
+
+      return `${headerLine}\n\n${linksList}\n\n— Kerala Chakkala Service Society (KCS TVM)`;
+    }
+
+    function openWhatsAppApiUrl(message, phoneDigits = '') {
+      const base = 'https://api.whatsapp.com/send';
+      const url = phoneDigits
+        ? `${base}?phone=91${encodeURIComponent(phoneDigits)}&text=${encodeURIComponent(message)}`
+        : `${base}?text=${encodeURIComponent(message)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function canMobileShareFiles() {
+      try {
+        if (!navigator.share || !navigator.canShare) return false;
+        const probe = new File(['kcs'], 'probe.jpg', { type: 'image/jpeg' });
+        return navigator.canShare({ files: [probe] });
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function openWhatsAppPopover(items) {
+      pendingWhatsAppItems = items.slice();
+      const backdrop = document.getElementById('waPopoverBackdrop');
+      const popover = document.getElementById('waPopover');
+      const phoneInput = document.getElementById('waPhoneInput');
+      const errorEl = document.getElementById('waPhoneError');
+      if (errorEl) errorEl.textContent = '';
+      if (phoneInput) {
+        phoneInput.value = '';
+        phoneInput.placeholder = mal
+          ? 'വാട്സ്ആപ്പ് നമ്പർ നൽകുക (നിർബന്ധമില്ല)'
+          : 'Enter WhatsApp number (optional)';
+      }
+      if (backdrop) backdrop.classList.add('open');
+      if (popover) popover.classList.add('open');
+      if (phoneInput) setTimeout(() => phoneInput.focus(), 50);
+    }
+
+    function closeWhatsAppPopover() {
+      const backdrop = document.getElementById('waPopoverBackdrop');
+      const popover = document.getElementById('waPopover');
+      if (backdrop) backdrop.classList.remove('open');
+      if (popover) popover.classList.remove('open');
+      pendingWhatsAppItems = [];
+    }
+
+    function submitWhatsAppPopover() {
+      if (!pendingWhatsAppItems.length) {
+        closeWhatsAppPopover();
+        return;
+      }
+      const phoneInput = document.getElementById('waPhoneInput');
+      const errorEl = document.getElementById('waPhoneError');
+      const raw = phoneInput ? phoneInput.value.trim() : '';
+      let digits = raw.replace(/\D/g, '');
+
+      // Normalize +91 or leading 0 if user typed country code
+      if (digits.length === 12 && digits.startsWith('91')) {
+        digits = digits.slice(2);
+      } else if (digits.length === 11 && digits.startsWith('0')) {
+        digits = digits.slice(1);
+      }
+
+      if (raw !== '' && digits.length !== 10) {
+        if (errorEl) {
+          errorEl.textContent = mal
+            ? 'ദയവായി കൃത്യമായ 10 അക്ക നമ്പർ നൽകുക അല്ലെങ്കിൽ ഒഴിച്ചിടുക.'
+            : 'Please enter a valid 10-digit mobile number or leave blank.';
+        }
+        return;
+      }
+
+      if (errorEl) errorEl.textContent = '';
+      const message = buildWhatsAppMessage(pendingWhatsAppItems);
+      closeWhatsAppPopover();
+      openWhatsAppApiUrl(message, digits);
+    }
+
     async function sharePhotosToWhatsApp(items, triggerBtn) {
       if (!items.length) return;
 
-      const originalHtml = triggerBtn ? triggerBtn.innerHTML : '';
-      if (triggerBtn) triggerBtn.disabled = true;
+      const message = buildWhatsAppMessage(items);
 
-      try {
-        // Attempt native Web Share API with real image files on supported mobile browsers (<= 8 files)
-        if (navigator.share && navigator.canShare && items.length <= 8) {
-          try {
-            if (triggerBtn) {
-              triggerBtn.textContent = mal ? 'ചിത്രങ്ങൾ തയ്യാറാക്കുന്നു...' : '💬 Preparing photos...';
-            }
-            const filePromises = items.map(async (photo) => {
-              const url = photo.downloadUrl || `/api/photos?download=${encodeURIComponent(photo.id)}&name=${encodeURIComponent(photo.name || 'photo.jpg')}`;
-              const resp = await fetch(url);
-              if (!resp.ok) throw new Error('Fetch failed');
-              const blob = await resp.blob();
-              const safeName = (photo.name || `${photo.id}.jpg`).replace(/[^a-zA-Z0-9._-]/g, '_');
-              const filename = /\.(jpe?g|png|webp|gif)$/i.test(safeName) ? safeName : `${safeName}.jpg`;
-              return new File([blob], filename, { type: blob.type || 'image/jpeg' });
+      // Mobile browsers supporting Web Share API with files
+      if (canMobileShareFiles() && items.length <= 10) {
+        const originalHtml = triggerBtn ? triggerBtn.innerHTML : '';
+        if (triggerBtn) {
+          triggerBtn.disabled = true;
+          triggerBtn.textContent = mal ? 'ചിത്രങ്ങൾ തയ്യാറാക്കുന്നു...' : '💬 Preparing photos...';
+        }
+
+        try {
+          const filePromises = items.map(async (photo) => {
+            const previewUrl = photo.fullUrl || photo.thumbnailUrl;
+            const resp = await fetch(previewUrl);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const blob = await resp.blob();
+            const safeName = (photo.name || `${photo.id}.jpg`).replace(/[^a-zA-Z0-9._-]/g, '_');
+            const filename = /\.(jpe?g|png|webp|gif)$/i.test(safeName) ? safeName : `${safeName}.jpg`;
+            return new File([blob], filename, { type: blob.type || 'image/jpeg' });
+          });
+
+          const files = await Promise.all(filePromises);
+          if (navigator.canShare({ files })) {
+            await navigator.share({
+              files,
+              title: 'KCSSTVM Event Photos'
             });
-
-            const files = await Promise.all(filePromises);
-            if (navigator.canShare({ files })) {
-              await navigator.share({
-                title: 'KCS Society Event Photos',
-                text: 'Photos from Kerala Chakkala Service Society (KCS TVM)',
-                files
-              });
-              return;
-            }
-          } catch (shareErr) {
-            if (shareErr && shareErr.name === 'AbortError') return;
-            console.warn('Web Share API fallback to WhatsApp link:', shareErr);
+            return;
+          }
+        } catch (shareErr) {
+          console.warn('Mobile file share cancelled or failed, falling back to WhatsApp URL:', shareErr);
+        } finally {
+          if (triggerBtn) {
+            triggerBtn.disabled = false;
+            triggerBtn.innerHTML = originalHtml;
           }
         }
 
-        // Fallback: Open WhatsApp share link with selected photo URLs
-        const headerLine = items.length === 1
-          ? '📸 *KCS Society Event Photo:*'
-          : `📸 *KCS Society Event Photos (${items.length} selected):*`;
-        const linksList = items.map((p, idx) =>
-          `${idx + 1}. ${p.name || 'Photo'}\n${p.webViewLink || 'https://drive.google.com/file/d/' + p.id + '/view'}`
-        ).join('\n\n');
-
-        const message = `${headerLine}\n\n${linksList}\n\n— Kerala Chakkala Service Society (KCS TVM)`;
-        window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
-      } finally {
-        if (triggerBtn) {
-          triggerBtn.disabled = false;
-          triggerBtn.innerHTML = originalHtml;
-        }
+        // Fall back directly to WhatsApp API link instead of opening Google Drive
+        openWhatsAppApiUrl(message);
+        return;
       }
+
+      // Desktop browsers (or when file sharing is unsupported): open clean popover above bottom dock
+      openWhatsAppPopover(items);
     }
 
     function sendSelectedToWhatsApp() {
@@ -1244,7 +1505,19 @@
       }
     }
 
+    document.getElementById('waPhoneInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitWhatsAppPopover();
+      }
+    });
+
     document.addEventListener('keydown', (e) => {
+      const popoverOpen = document.getElementById('waPopover')?.classList.contains('open');
+      if (e.key === 'Escape' && popoverOpen) {
+        closeWhatsAppPopover();
+        return;
+      }
       if (lightboxIndex < 0) return;
       if (e.key === 'Escape') closeLightbox();
       if (e.key === 'ArrowRight') stepLightbox(1);
