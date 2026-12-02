@@ -1,5 +1,4 @@
 const DRIVE_API_BASE = 'https://www.googleapis.com/drive/v3/files';
-const DEFAULT_ROOT_FOLDER_ID = '17cF8BzA10iBCTYh1D1twk2vFKLqCEOKF';
 const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]+$/;
 const VERCEL_SAFE_BYTES = 4 * 1024 * 1024; // 4 MB to stay safely under Vercel 4.5 MB limit
 
@@ -104,13 +103,18 @@ module.exports = async function handler(req, res) {
       return await handleDownload(req, res, downloadId, apiKey);
     }
 
-    const rootFolderId = (
-      process.env.DRIVE_FOLDER_ID || DEFAULT_ROOT_FOLDER_ID
-    ).trim();
-
+    const rootFolderId = (process.env.DRIVE_FOLDER_ID || '').trim();
     const requestedFolderId =
       typeof req.query.folderId === 'string' ? req.query.folderId.trim() : '';
     const targetFolder = requestedFolderId || rootFolderId;
+
+    if (!targetFolder) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(500).json({
+        error:
+          'DRIVE_FOLDER_ID environment variable is not configured. Please add DRIVE_FOLDER_ID in Vercel Environment Variables (and .env for local dev).'
+      });
+    }
 
     if (!SAFE_ID_REGEX.test(targetFolder)) {
       res.setHeader('Cache-Control', 'no-store');
@@ -120,43 +124,19 @@ module.exports = async function handler(req, res) {
     const pageToken =
       typeof req.query.pageToken === 'string' ? req.query.pageToken.trim() : '';
 
-    // Step 1: Query child subfolders (albums) inside targetFolder ordered by name
-    const folderQuery = `mimeType = 'application/vnd.google-apps.folder' and '${targetFolder}' in parents and trashed = false`;
-    const folderParams = new URLSearchParams({
-      q: folderQuery,
-      orderBy: 'name',
-      fields: 'files(id,name)',
-      pageSize: '100',
-      supportsAllDrives: 'true',
-      includeItemsFromAllDrives: 'true',
-      key: apiKey
-    });
-
-    const folderData = await fetchDriveJson(`${DRIVE_API_BASE}?${folderParams.toString()}`);
-    const folders = (folderData.files || []).filter((f) => SAFE_ID_REGEX.test(f.id));
-
-    // Step 2: Build image query
-    // - If ?folderId= is NOT passed and child subfolders exist inside DRIVE_FOLDER_ID,
-    //   query images across all child subfolder IDs in one Drive API request.
-    // - If ?folderId= IS passed (or no subfolders exist), query images strictly inside targetFolder.
-    let imageQuery;
-    if (!requestedFolderId && folders.length > 0) {
-      const parentClauses = folders.map((f) => `'${f.id}' in parents`).join(' or ');
-      imageQuery = `mimeType contains 'image/' and (${parentClauses}) and trashed = false`;
-    } else {
-      imageQuery = `mimeType contains 'image/' and '${targetFolder}' in parents and trashed = false`;
-    }
-
-    const rawPageSize = Number(req.query.pageSize || 48);
+    const rawPageSize = Number(req.query.pageSize || 100);
     const pageSize = Number.isFinite(rawPageSize)
       ? Math.min(Math.max(Math.trunc(rawPageSize), 1), 100)
-      : 48;
+      : 100;
+
+    // Query images directly inside targetFolder ordered by name with pageSize=100
+    const imageQuery = `'${targetFolder}' in parents and mimeType contains 'image/' and trashed = false`;
 
     const imageParams = new URLSearchParams({
       q: imageQuery,
       fields:
         'nextPageToken,files(id,name,mimeType,thumbnailLink,webViewLink,webContentLink,createdTime,size,imageMediaMetadata(width,height),parents)',
-      orderBy: 'createdTime desc,name',
+      orderBy: 'name',
       pageSize: String(pageSize),
       supportsAllDrives: 'true',
       includeItemsFromAllDrives: 'true',
@@ -170,36 +150,31 @@ module.exports = async function handler(req, res) {
     const imageData = await fetchDriveJson(`${DRIVE_API_BASE}?${imageParams.toString()}`);
     const files = imageData.files || [];
 
-    const folderNameMap = new Map(folders.map((f) => [f.id, f.name]));
-
-    const photos = files.map((file) => {
-      const parentId = Array.isArray(file.parents) && file.parents.length > 0 ? file.parents[0] : targetFolder;
-      return {
-        id: file.id,
-        name: file.name,
-        mimeType: file.mimeType,
-        folderId: parentId,
-        albumName: folderNameMap.get(parentId) || null,
-        createdTime: file.createdTime || null,
-        size: file.size ? Number(file.size) : null,
-        width: file.imageMediaMetadata?.width || null,
-        height: file.imageMediaMetadata?.height || null,
-        thumbnailUrl: file.thumbnailLink
-          ? file.thumbnailLink.replace(/=s\d+$/, '=w800')
-          : `https://drive.google.com/thumbnail?id=${file.id}&sz=w800`,
-        fullUrl: `https://drive.google.com/thumbnail?id=${file.id}&sz=w2000`,
-        webViewLink: file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`,
-        downloadUrl: `/api/photos?download=${encodeURIComponent(file.id)}&name=${encodeURIComponent(file.name)}`,
-        directDownloadUrl:
-          file.webContentLink || `https://drive.google.com/uc?export=download&id=${file.id}`
-      };
-    });
+    const photos = files.map((file) => ({
+      id: file.id,
+      name: file.name,
+      mimeType: file.mimeType,
+      folderId: targetFolder,
+      albumName: null,
+      createdTime: file.createdTime || null,
+      size: file.size ? Number(file.size) : null,
+      width: file.imageMediaMetadata?.width || null,
+      height: file.imageMediaMetadata?.height || null,
+      thumbnailUrl: file.thumbnailLink
+        ? file.thumbnailLink.replace(/=s\d+$/, '=w800')
+        : `https://drive.google.com/thumbnail?id=${file.id}&sz=w800`,
+      fullUrl: `https://drive.google.com/thumbnail?id=${file.id}&sz=w2000`,
+      webViewLink: file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`,
+      downloadUrl: `/api/photos?download=${encodeURIComponent(file.id)}&name=${encodeURIComponent(file.name)}`,
+      directDownloadUrl:
+        file.webContentLink || `https://drive.google.com/uc?export=download&id=${file.id}`
+    }));
 
     res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
     return res.status(200).json({
-      rootFolderId,
+      rootFolderId: targetFolder,
       targetFolder,
-      folders: folders.map((f) => ({ id: f.id, name: f.name })),
+      folders: [],
       photos,
       nextPageToken: imageData.nextPageToken || null
     });
