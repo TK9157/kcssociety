@@ -1336,7 +1336,7 @@
         return `${idx + 1}. ${p.name || 'Photo'}\n${directUrl}`;
       }).join('\n\n');
 
-      return `${headerLine}\n\n${linksList}\n\n— Kerala Chakkala Service Society (KCS TVM)\n_powered by Sai Infotech_`;
+      return `${headerLine}\n\n${linksList}\n\n— Kerala Chakkala Service Society (KCS TVM)\n_*Powered by Sai Infotech*_`;
     }
 
     function buildWhatsAppCaption(items) {
@@ -1458,7 +1458,7 @@
           if (navigator.canShare && navigator.canShare({ files })) {
             const captionText = buildWhatsAppCaption(shareBatch);
             if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(captionText).catch(() => {});
+              navigator.clipboard.writeText(captionText).catch(() => { });
             }
             await navigator.share({ files, text: captionText });
             return;
