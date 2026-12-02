@@ -1336,7 +1336,18 @@
         return `${idx + 1}. ${p.name || 'Photo'}\n${directUrl}`;
       }).join('\n\n');
 
-      return `${headerLine}\n\n${linksList}\n\n— Kerala Chakkala Service Society (KCS TVM)`;
+      return `${headerLine}\n\n${linksList}\n\n— Kerala Chakkala Service Society (KCS TVM)\n_powered by Sai Infotech_`;
+    }
+
+    function buildWhatsAppCaption(items) {
+      const headerLine = items.length === 1
+        ? '📸 *KCSSTVM Event Photo*'
+        : `📸 *KCSSTVM Event Photos (${items.length} selected)*`;
+      const selectedNames = items.length === 1
+        ? (items[0].name || 'Photo')
+        : items.map((p, idx) => `${idx + 1}. ${p.name || 'Photo'}`).join('\n');
+
+      return `${headerLine}\n${selectedNames}\n🔗 View Gallery: https://kcsstvm.com/gallery\n\n— Kerala Chakkala Service Society (KCS TVM)\n_powered by Sai Infotech_`;
     }
 
     function openWhatsAppApiUrl(message, phoneDigits = '') {
@@ -1445,7 +1456,11 @@
 
           const files = await Promise.all(filePromises);
           if (navigator.canShare && navigator.canShare({ files })) {
-            await navigator.share({ files });
+            const captionText = buildWhatsAppCaption(shareBatch);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(captionText).catch(() => {});
+            }
+            await navigator.share({ files, text: captionText });
             return;
           }
         } catch (shareErr) {
