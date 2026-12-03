@@ -54,37 +54,49 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: 'A valid email address is required.' });
   }
 
-  const name =
-    typeof body.name === 'string' && body.name.trim()
-      ? body.name.trim()
-      : email.split('@')[0];
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
 
-  const statusRaw = typeof body.status === 'string' ? body.status.trim().toUpperCase() : '';
-  if (statusRaw !== 'ON' && statusRaw !== 'OFF') {
+  const normalizedStatus = (
+    typeof body.status === 'string' && body.status.trim()
+      ? body.status.trim()
+      : 'ON'
+  ).toUpperCase();
+  if (normalizedStatus !== 'ON' && normalizedStatus !== 'OFF') {
     return res.status(400).json({ error: "Status must be 'ON' or 'OFF'." });
   }
 
+  let url;
   try {
-    const upstreamResp = await fetch(webhookUrl, {
-      method: 'POST',
-      redirect: 'follow',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        name,
-        email,
-        status: statusRaw
-      })
+    url = new URL(webhookUrl);
+  } catch (urlErr) {
+    return res.status(500).json({ error: 'GOOGLE_SHEET_WEBHOOK_URL is not a valid URL.' });
+  }
+
+  url.searchParams.set('name', name || '');
+  url.searchParams.set('email', email);
+  url.searchParams.set('status', normalizedStatus);
+
+  try {
+    const upstream = await fetch(url.toString(), {
+      method: 'GET',
+      redirect: 'follow'
     });
 
-    if (!upstreamResp.ok) {
+    if (!upstream.ok) {
       return res.status(502).json({
-        error: `Google Sheet webhook returned status ${upstreamResp.status}.`
+        error: `Google Sheet webhook returned status ${upstream.status}.`
       });
     }
 
-    return res.status(200).json({ ok: true });
+    const rawText = await upstream.text();
+    let data = rawText;
+    try {
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch (jsonErr) {
+      // Preserve raw non-JSON response text if Apps Script returned plain text
+    }
+
+    return res.status(200).json({ ok: true, upstream: data });
   } catch (error) {
     console.error('Error forwarding to GOOGLE_SHEET_WEBHOOK_URL:', error);
     return res.status(502).json({
