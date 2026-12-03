@@ -1310,37 +1310,41 @@
       }
     }
 
-    async function triggerFileDownload(photo) {
-      const downloadEndpoint = photo.downloadUrl || `/api/photos?download=${encodeURIComponent(photo.id)}&name=${encodeURIComponent(photo.name || 'photo.jpg')}`;
-      try {
-        const res = await fetch(downloadEndpoint);
-        if (!res.ok) throw new Error('Download failed');
-        const blob = await res.blob();
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = photo.name || `${photo.id}.jpg`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
-      } catch (err) {
-        // Fallback to direct Google Drive download URL
-        const a = document.createElement('a');
-        a.href = photo.directDownloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(photo.id)}`;
-        a.target = '_blank';
-        a.rel = 'noopener';
-        a.download = photo.name || 'photo.jpg';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      }
+    function getDirectDownloadUrl(photo) {
+      return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(photo.id)}`;
     }
 
-    async function downloadSinglePhoto(index) {
+    function triggerFileDownload(photo, useIframe = false) {
+      if (!photo || !photo.id) return;
+      const directUrl = getDirectDownloadUrl(photo);
+
+      if (useIframe) {
+        try {
+          const iframe = document.createElement('iframe');
+          iframe.style.display = 'none';
+          iframe.src = directUrl;
+          document.body.appendChild(iframe);
+          setTimeout(() => iframe.remove(), 30000);
+          return;
+        } catch (err) {
+          // Fall through to anchor download
+        }
+      }
+
+      const a = document.createElement('a');
+      a.href = directUrl;
+      a.download = photo.name || `${photo.id}.jpg`;
+      a.rel = 'noopener noreferrer';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 1000);
+    }
+
+    function downloadSinglePhoto(index) {
       const photo = currentPhotos[index];
       if (!photo) return;
-      await triggerFileDownload(photo);
+      triggerFileDownload(photo, false);
     }
 
     async function downloadSelected() {
@@ -1356,9 +1360,10 @@
           btn.textContent = mal
             ? `ഡൗൺലോഡ് (${i + 1}/${items.length})...`
             : `⬇️ Downloading ${i + 1}/${items.length}...`;
-          await triggerFileDownload(items[i]);
+          // First item triggers direct anchor click; subsequent items use sequential hidden iframes
+          triggerFileDownload(items[i], i > 0);
           if (i < items.length - 1) {
-            await new Promise((r) => setTimeout(r, 350));
+            await new Promise((r) => setTimeout(r, 650));
           }
         }
       } finally {
@@ -1374,8 +1379,7 @@
         ? '📸 *KCSSTVM Event Photo:*'
         : `📸 *KCSSTVM Event Photos (${items.length} selected):*`;
       const linksList = items.map((p, idx) => {
-        const directUrl = p.directDownloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(p.id)}`;
-        return `${idx + 1}. ${p.name || 'Photo'}\n${directUrl}`;
+        return `${idx + 1}. ${p.name || 'Photo'}\n${getDirectDownloadUrl(p)}`;
       }).join('\n\n');
 
       return `${headerLine}\n\n${linksList}\n\n— Kerala Chakkala Service Society (KCS TVM)\n*Powered by SAI INFOTECH Aryasala*`;
@@ -1385,11 +1389,11 @@
       const headerLine = items.length === 1
         ? '📸 *KCSSTVM Event Photo*'
         : `📸 *KCSSTVM Event Photos (${items.length} selected)*`;
-      const selectedNames = items.length === 1
-        ? (items[0].name || 'Photo')
-        : items.map((p, idx) => `${idx + 1}. ${p.name || 'Photo'}`).join('\n');
+      const selectedDetails = items.length === 1
+        ? `${items[0].name || 'Photo'}\n📥 Full-Res Original: ${getDirectDownloadUrl(items[0])}`
+        : items.map((p, idx) => `${idx + 1}. ${p.name || 'Photo'}\n📥 ${getDirectDownloadUrl(p)}`).join('\n');
 
-      return `${headerLine}\n${selectedNames}\n🔗 View Gallery: https://kcsstvm.com/gallery\n\n— Kerala Chakkala Service Society (KCS TVM)\n*Powered by SAI INFOTECH Aryasala*`;
+      return `${headerLine}\n${selectedDetails}\n🔗 View Gallery: https://kcsstvm.com/gallery\n\n— Kerala Chakkala Service Society (KCS TVM)\n*Powered by SAI INFOTECH Aryasala*`;
     }
 
     function openWhatsAppApiUrl(message, phoneDigits = '') {
@@ -1489,7 +1493,7 @@
 
         try {
           const filePromises = shareBatch.map(async (photo) => {
-            const proxyUrl = `/api/image?id=${encodeURIComponent(photo.id)}&size=1600`;
+            const proxyUrl = `/api/image?id=${encodeURIComponent(photo.id)}&quality=full`;
             const resp = await fetch(proxyUrl);
             if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
             const blob = await resp.blob();

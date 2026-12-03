@@ -70,57 +70,19 @@ async function fetchDriveJson(url) {
   return data;
 }
 
-async function handleDownload(req, res, fileId, apiKey) {
+async function handleDownload(req, res, fileId) {
   if (!SAFE_ID_REGEX.test(fileId)) {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(400).json({ error: 'Invalid file ID.' });
   }
 
-  const metaParams = new URLSearchParams({
-    fields: 'id,name,mimeType,size',
-    supportsAllDrives: 'true',
-    key: apiKey
-  });
-
-  const meta = await fetchDriveJson(`${DRIVE_API_BASE}/${fileId}?${metaParams.toString()}`);
-  const fileSize = Number(meta.size || 0);
-  const safeName = sanitizeFilename(req.query.name || meta.name, `${fileId}.jpg`);
-
-  let binaryResp;
-  let outputMime = meta.mimeType || 'image/jpeg';
-
-  if (fileSize > 0 && fileSize <= VERCEL_SAFE_BYTES) {
-    const mediaParams = new URLSearchParams({
-      alt: 'media',
-      supportsAllDrives: 'true',
-      key: apiKey
-    });
-    binaryResp = await fetch(`${DRIVE_API_BASE}/${fileId}?${mediaParams.toString()}`);
-  } else {
-    // Fallback to high-res Drive image rendition if original exceeds serverless payload limit
-    binaryResp = await fetch(
-      `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w2400`
-    );
-    outputMime = 'image/jpeg';
-  }
-
-  if (!binaryResp.ok) {
-    res.setHeader('Cache-Control', 'no-store');
-    return res.status(binaryResp.status).json({
-      error: `Unable to fetch image bytes (${binaryResp.status}).`
-    });
-  }
-
-  const arrayBuffer = await binaryResp.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
-
-  res.setHeader('Content-Type', binaryResp.headers.get('content-type') || outputMime);
-  res.setHeader(
-    'Content-Disposition',
-    `attachment; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(safeName)}`
+  // Redirect directly to Google Drive uncompressed original download so large DSLR files
+  // never hit Vercel's 4.5 MB serverless payload limit or fall back to thumbnails.
+  res.setHeader('Cache-Control', 'no-store');
+  return res.redirect(
+    302,
+    `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`
   );
-  res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
-  return res.status(200).send(buffer);
 }
 
 module.exports = async function handler(req, res) {
@@ -144,10 +106,9 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    // Optional single-file proxy download endpoint for multi-select Download & Share
     const downloadId = typeof req.query.download === 'string' ? req.query.download.trim() : '';
     if (downloadId) {
-      return await handleDownload(req, res, downloadId, apiKey);
+      return await handleDownload(req, res, downloadId);
     }
 
     const rootFolderId = (process.env.DRIVE_FOLDER_ID || '').trim();
@@ -211,14 +172,11 @@ module.exports = async function handler(req, res) {
       size: file.size ? Number(file.size) : null,
       width: file.imageMediaMetadata?.width || null,
       height: file.imageMediaMetadata?.height || null,
-      thumbnailUrl: file.thumbnailLink
-        ? file.thumbnailLink.replace(/=s\d+$/, '=w800')
-        : `https://drive.google.com/thumbnail?id=${file.id}&sz=w800`,
+      thumbnailUrl: `/api/image?id=${encodeURIComponent(file.id)}&size=600`,
       fullUrl: `https://drive.google.com/thumbnail?id=${file.id}&sz=w2000`,
       webViewLink: file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`,
-      downloadUrl: `/api/photos?download=${encodeURIComponent(file.id)}&name=${encodeURIComponent(file.name)}`,
-      directDownloadUrl:
-        file.webContentLink || `https://drive.google.com/uc?export=download&id=${file.id}`
+      downloadUrl: `https://drive.google.com/uc?export=download&id=${encodeURIComponent(file.id)}`,
+      directDownloadUrl: `https://drive.google.com/uc?export=download&id=${encodeURIComponent(file.id)}`
     }));
 
     res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
