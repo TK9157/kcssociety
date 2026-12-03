@@ -1826,53 +1826,46 @@
       return JSON.parse(jsonStr);
     }
 
-    const GOOGLE_SHEET_WEBHOOK_FALLBACK = 'https://script.google.com/macros/s/AKfycbyM5bSuLLEpoSKqQl8dpnHo4nUu2Y47cp6d4yI5KhtfUnFMLPL5jL_2ZiJfxF8ZPhAQbQ/exec';
+    const GOOGLE_SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyM5bSuLLEpoSKqQl8dpnHo4nUu2Y47cp6d4yI5KhtfUnFMLPL5jL_2ZiJfxF8ZPhAQbQ/exec';
+    let statusHeartbeatTimer = null;
 
-    function logUserStatus(name, email, status, useBeacon = false) {
+    function logUserStatus(name, email, status) {
       if (!email) return;
       const cleanName = String(name || email.split('@')[0]).trim();
       const cleanEmail = String(email).trim();
       const cleanStatus = status === 'OFF' ? 'OFF' : 'ON';
-      const payload = JSON.stringify({
-        name: cleanName,
-        email: cleanEmail,
-        status: cleanStatus
-      });
+      const url = `${GOOGLE_SHEET_WEBHOOK_URL}?name=${encodeURIComponent(cleanName)}&email=${encodeURIComponent(cleanEmail)}&status=${encodeURIComponent(cleanStatus)}`;
 
-      const directUrl = `${GOOGLE_SHEET_WEBHOOK_FALLBACK}?name=${encodeURIComponent(cleanName)}&email=${encodeURIComponent(cleanEmail)}&status=${encodeURIComponent(cleanStatus)}`;
       try {
-        fetch(directUrl, {
+        fetch(url, {
           method: 'GET',
           mode: 'no-cors',
           keepalive: true
         }).catch(() => { });
-      } catch (directErr) {
-        // Ignore direct log error
+      } catch (err) {
+        // Ignore network errors during unload or offline state
       }
-
-      if (useBeacon && navigator.sendBeacon) {
-        try {
-          const blob = new Blob([payload], { type: 'application/json' });
-          navigator.sendBeacon('/api/log-user', blob);
-          return;
-        } catch (err) {
-          // Fall back to keepalive fetch
-        }
-      }
-
-      fetch('/api/log-user', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: payload,
-        keepalive: true
-      }).catch((err) => {
-        console.warn('User status logging failed:', err);
-      });
     }
 
-    function sendUserStatus(user, status, useBeacon = false) {
+    function sendUserStatus(user, status) {
       if (!user || !user.email) return;
-      logUserStatus(user.name || user.email.split('@')[0], user.email, status, useBeacon);
+      logUserStatus(user.name || user.email.split('@')[0], user.email, status);
+    }
+
+    function stopStatusHeartbeat() {
+      if (statusHeartbeatTimer) {
+        clearInterval(statusHeartbeatTimer);
+        statusHeartbeatTimer = null;
+      }
+    }
+
+    function startStatusHeartbeat() {
+      stopStatusHeartbeat();
+      statusHeartbeatTimer = setInterval(() => {
+        if (currentUser && currentUser.email && document.visibilityState === 'visible') {
+          sendUserStatus(currentUser, 'ON');
+        }
+      }, 45000);
     }
 
     function readStoredUser() {
@@ -1929,7 +1922,8 @@
       if (nameEl) nameEl.textContent = user.name || user.email.split('@')[0];
       if (emailEl) emailEl.textContent = user.email;
 
-      sendUserStatus(user, 'ON', false);
+      sendUserStatus(user, 'ON');
+      startStatusHeartbeat();
       if (!currentPhotos.length && !isLoading) {
         fetchPhotos('', '', false);
       }
@@ -1984,6 +1978,7 @@
     function signOutUser() {
       const prevUser = currentUser;
       offBeaconSentForVisit = true;
+      stopStatusHeartbeat();
       currentUser = null;
       currentPhotos = [];
       nextPageToken = null;
@@ -2000,7 +1995,7 @@
       }
 
       if (prevUser) {
-        sendUserStatus(prevUser, 'OFF', false);
+        sendUserStatus(prevUser, 'OFF');
       }
 
       if (window.google && google.accounts && google.accounts.id) {
@@ -2011,17 +2006,18 @@
     }
 
     function markSessionOffOnExit() {
+      stopStatusHeartbeat();
       if (!currentUser || !currentUser.email || offBeaconSentForVisit) return;
       offBeaconSentForVisit = true;
-      sendUserStatus(currentUser, 'OFF', true);
+      sendUserStatus(currentUser, 'OFF');
     }
 
     window.addEventListener('pagehide', markSessionOffOnExit);
-    window.addEventListener('beforeunload', markSessionOffOnExit);
     window.addEventListener('pageshow', (event) => {
-      if (event.persisted && currentUser && currentUser.email && offBeaconSentForVisit) {
+      if (event.persisted && currentUser && currentUser.email) {
         offBeaconSentForVisit = false;
-        sendUserStatus(currentUser, 'ON', false);
+        sendUserStatus(currentUser, 'ON');
+        startStatusHeartbeat();
       }
     });
 
