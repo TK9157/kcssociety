@@ -9,6 +9,7 @@
   <meta name="description"
     content="Photo Albums &amp; Event Gallery of Kerala Chakkala Service Society (KCS Society), Thiruvananthapuram.">
   <title>Photo Gallery &amp; Albums | Kerala Chakkala Service Society</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --navy: #092b66;
@@ -817,6 +818,140 @@
       justify-content: center;
     }
 
+    /* Google Sign-In Gate & User Status Bar */
+    .auth-gate-wrap {
+      display: flex;
+      justify-content: center;
+      padding: 28px 12px 40px;
+    }
+
+    .auth-gate-card {
+      width: 100%;
+      max-width: 500px;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 36px 28px;
+      text-align: center;
+      border: 2px solid #dbeafe;
+      box-shadow: 0 12px 32px rgba(9, 43, 102, 0.12);
+    }
+
+    .auth-gate-icon {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #eff6ff, #fef3c7);
+      border: 1.5px solid #bfdbfe;
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+    }
+
+    .auth-gate-card h2 {
+      margin: 0 0 10px;
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.35;
+    }
+
+    .auth-gate-card p {
+      margin: 0 0 22px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .google-btn-holder {
+      display: flex;
+      justify-content: center;
+      min-height: 44px;
+      margin-bottom: 12px;
+    }
+
+    .auth-gate-status {
+      font-size: 12.5px;
+      color: #475569;
+      min-height: 18px;
+      margin: 0;
+    }
+
+    .user-session-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 5px 8px 5px 12px;
+      margin-left: auto;
+    }
+
+    .status-badge-on {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .status-dot-on {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #16a34a;
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25);
+    }
+
+    .user-identity {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+      max-width: 220px;
+    }
+
+    .user-name-text {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--navy);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-email-text {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .signout-btn {
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      color: #b91c1c;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .signout-btn:hover {
+      background: #fee2e2;
+      border-color: #f87171;
+    }
+
     footer {
       background: #071d4b;
       color: #dce7ff;
@@ -850,6 +985,18 @@
         width: 38px;
         height: 38px;
         font-size: 18px;
+      }
+
+      .user-session-bar {
+        width: 100%;
+        justify-content: space-between;
+        border-radius: 14px;
+        padding: 8px 12px;
+        margin-left: 0;
+      }
+
+      .user-identity {
+        max-width: 160px;
       }
     }
   </style>
@@ -890,7 +1037,23 @@
   </section>
 
   <main>
-    <div class="filter-toolbar">
+    <div id="authGate" class="auth-gate-wrap">
+      <div class="auth-gate-card">
+        <div class="auth-gate-icon">🔐</div>
+        <h2 data-en="Sign in with Google to View &amp; Download Event Photos"
+          data-ml="ഫോട്ടോകൾ കാണാനും ഡൗൺലോഡ് ചെയ്യാനും ഗൂഗിൾ വഴി സൈൻ ഇൻ ചെയ്യുക">
+          Sign in with Google to View &amp; Download Event Photos
+        </h2>
+        <p data-en="Please sign in once with your Google account to browse Kudumbasangamam 2026 albums, download full-resolution originals, and share on WhatsApp."
+          data-ml="കുടുംബസംഗമം 2026 ആൽബങ്ങൾ കാണാനും, ഒറിജിനൽ ഫോട്ടോകൾ ഡൗൺലോഡ് ചെയ്യാനും, വാട്സ്ആപ്പിൽ പങ്കിടാനും ഗൂഗിൾ അക്കൗണ്ട് വഴി സൈൻ ഇൻ ചെയ്യുക.">
+          Please sign in once with your Google account to browse Kudumbasangamam 2026 albums, download full-resolution originals, and share on WhatsApp.
+        </p>
+        <div id="googleSignInBtn" class="google-btn-holder"></div>
+        <p id="authGateStatus" class="auth-gate-status"></p>
+      </div>
+    </div>
+
+    <div class="filter-toolbar" id="galleryToolbar" style="display:none;">
       <div class="album-pills" id="albumFilters" role="tablist" aria-label="Photo Album Filters" style="display:none;">
         <button type="button" class="album-pill active" data-folder-id="" onclick="selectAlbum('')">
           <span>🖼️</span>
@@ -905,15 +1068,27 @@
         <button type="button" class="tool-btn" onclick="clearSelection()" data-en="Clear"
           data-ml="മാറ്റുക">Clear</button>
       </div>
+      <div class="user-session-bar" id="userSessionBar">
+        <span class="status-badge-on" title="Session Active">
+          <span class="status-dot-on"></span>
+          <span>ON</span>
+        </span>
+        <div class="user-identity">
+          <span class="user-name-text" id="userDisplayName"></span>
+          <span class="user-email-text" id="userDisplayEmail"></span>
+        </div>
+        <button type="button" class="signout-btn" id="signOutBtn" onclick="signOutUser()" data-en="Sign Out"
+          data-ml="സൈൻ ഔട്ട്">Sign Out</button>
+      </div>
     </div>
 
-    <div class="status-row">
+    <div class="status-row" id="galleryStatusRow" style="display:none;">
       <span id="galleryStatusText">Loading photos...</span>
       <span id="selectionHintText" data-en="Tip: Tap ✓ on any photo to multi-select"
         data-ml="സൂചന: ചിത്രങ്ങൾ തിരഞ്ഞെടുക്കാൻ ✓ ക്ലിക്ക് ചെയ്യുക">Tip: Tap ✓ on any photo to multi-select</span>
     </div>
 
-    <div id="galleryContainer">
+    <div id="galleryContainer" style="display:none;">
       <div class="state-box">
         <div class="spinner"></div>
         <h3 data-en="Loading Photos..." data-ml="ചിത്രങ്ങൾ ലോഡ് ചെയ്യുന്നു...">Loading Photos...</h3>
@@ -996,7 +1171,13 @@
   </footer>
 
   <script>
+    const GOOGLE_CLIENT_ID = '131489218049-jrkalu57bt4s97p3imksqhigsj9aa9oi.apps.googleusercontent.com';
+    const AUTH_STORAGE_KEY = 'kcs_gallery_user';
+
     let mal = false;
+    let currentUser = null;
+    let offBeaconSentForVisit = false;
+    let googleAuthInitialized = false;
     let cachedFolders = [];
     let currentFolderId = '';
     let currentPhotos = [];
@@ -1076,6 +1257,7 @@
     }
 
     async function fetchPhotos(folderId = '', pageToken = '', append = false) {
+      if (!currentUser || !currentUser.email) return;
       if (isLoading) return;
       isLoading = true;
 
@@ -1315,6 +1497,7 @@
     }
 
     function triggerFileDownload(photo, useIframe = false) {
+      if (!currentUser || !currentUser.email) return;
       if (!photo || !photo.id) return;
       const directUrl = getDirectDownloadUrl(photo);
 
@@ -1475,6 +1658,7 @@
     const MAX_MOBILE_SHARE_BATCH = 10;
 
     async function sharePhotosToWhatsApp(items, triggerBtn, options = {}) {
+      if (!currentUser || !currentUser.email) return;
       if (!items.length) return;
 
       const message = buildWhatsAppMessage(items);
@@ -1627,8 +1811,236 @@
       if (e.key === 'ArrowLeft') stepLightbox(-1);
     });
 
-    // Initial load ("All Photos" default)
-    fetchPhotos('', '', false);
+    function decodeJwtPayload(token) {
+      const parts = String(token || '').split('.');
+      if (parts.length < 2) throw new Error('Invalid JWT credential');
+      const base64Url = parts[1];
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+      const binary = atob(padded);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const jsonStr = new TextDecoder('utf-8').decode(bytes);
+      return JSON.parse(jsonStr);
+    }
+
+    function sendUserStatus(user, status, useBeacon = false) {
+      if (!user || !user.email) return;
+      const payload = JSON.stringify({
+        name: user.name || user.email.split('@')[0],
+        email: user.email,
+        status: status === 'OFF' ? 'OFF' : 'ON'
+      });
+
+      if (useBeacon && navigator.sendBeacon) {
+        try {
+          const blob = new Blob([payload], { type: 'application/json' });
+          navigator.sendBeacon('/api/log-user', blob);
+          return;
+        } catch (err) {
+          // Fall back to keepalive fetch
+        }
+      }
+
+      fetch('/api/log-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        keepalive: true
+      }).catch((err) => {
+        console.warn('User status logging failed:', err);
+      });
+    }
+
+    function readStoredUser() {
+      try {
+        const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.email === 'string' && parsed.email.includes('@')) {
+          return {
+            name: String(parsed.name || parsed.email.split('@')[0]).trim(),
+            email: parsed.email.trim()
+          };
+        }
+      } catch (e) {
+        // Ignore corrupted storage
+      }
+      return null;
+    }
+
+    function showAuthGateUI() {
+      const authGate = document.getElementById('authGate');
+      const toolbar = document.getElementById('galleryToolbar');
+      const statusRow = document.getElementById('galleryStatusRow');
+      const container = document.getElementById('galleryContainer');
+      const loadMoreWrap = document.getElementById('loadMoreWrap');
+      const sessionBar = document.getElementById('userSessionBar');
+
+      if (authGate) authGate.style.display = 'flex';
+      if (toolbar) toolbar.style.display = 'none';
+      if (statusRow) statusRow.style.display = 'none';
+      if (container) container.style.display = 'none';
+      if (loadMoreWrap) loadMoreWrap.style.display = 'none';
+      if (sessionBar) sessionBar.style.display = 'none';
+      renderGoogleSignInButton();
+    }
+
+    function applySignedInUser(user) {
+      currentUser = user;
+      offBeaconSentForVisit = false;
+
+      const authGate = document.getElementById('authGate');
+      const toolbar = document.getElementById('galleryToolbar');
+      const statusRow = document.getElementById('galleryStatusRow');
+      const container = document.getElementById('galleryContainer');
+      const sessionBar = document.getElementById('userSessionBar');
+      const nameEl = document.getElementById('userDisplayName');
+      const emailEl = document.getElementById('userDisplayEmail');
+
+      if (authGate) authGate.style.display = 'none';
+      if (toolbar) toolbar.style.display = 'flex';
+      if (statusRow) statusRow.style.display = 'flex';
+      if (container) container.style.display = 'block';
+      if (sessionBar) sessionBar.style.display = 'flex';
+      if (nameEl) nameEl.textContent = user.name || user.email.split('@')[0];
+      if (emailEl) emailEl.textContent = user.email;
+
+      sendUserStatus(user, 'ON', false);
+      if (!currentPhotos.length && !isLoading) {
+        fetchPhotos('', '', false);
+      }
+    }
+
+    function handleGoogleCredentialResponse(response) {
+      const statusEl = document.getElementById('authGateStatus');
+      try {
+        const payload = decodeJwtPayload(response && response.credential);
+        const email = payload && typeof payload.email === 'string' ? payload.email.trim() : '';
+        if (!email) {
+          throw new Error('Google account email unavailable');
+        }
+        const user = {
+          name: (payload.name && String(payload.name).trim()) || email.split('@')[0],
+          email
+        };
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
+        if (statusEl) statusEl.textContent = '';
+        applySignedInUser(user);
+      } catch (err) {
+        console.error('Google Sign-In error:', err);
+        if (statusEl) {
+          statusEl.textContent = mal
+            ? 'ഗൂഗിൾ സൈൻ-ഇൻ പരാജയപ്പെട്ടു. ദയവായി വീണ്ടും ശ്രമിക്കുക.'
+            : 'Google Sign-In could not be completed. Please try again.';
+        }
+      }
+    }
+
+    function renderGoogleSignInButton() {
+      const btnHolder = document.getElementById('googleSignInBtn');
+      if (!btnHolder || !window.google || !google.accounts || !google.accounts.id) return;
+      if (!googleAuthInitialized) {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleGoogleCredentialResponse
+        });
+        googleAuthInitialized = true;
+      }
+      btnHolder.innerHTML = '';
+      google.accounts.id.renderButton(btnHolder, {
+        theme: 'filled_blue',
+        size: 'large',
+        shape: 'pill',
+        text: 'signin_with',
+        logo_alignment: 'left',
+        width: 280
+      });
+    }
+
+    function signOutUser() {
+      const prevUser = currentUser;
+      offBeaconSentForVisit = true;
+      currentUser = null;
+      currentPhotos = [];
+      nextPageToken = null;
+      cachedFolders = [];
+      selectedPhotos.clear();
+      closeLightbox();
+      closeWhatsAppPopover();
+      updateTray();
+
+      try {
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+      } catch (e) {
+        // Ignore storage error
+      }
+
+      if (prevUser) {
+        sendUserStatus(prevUser, 'OFF', false);
+      }
+
+      if (window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.disableAutoSelect();
+      }
+
+      showAuthGateUI();
+    }
+
+    function markSessionOffOnExit() {
+      if (!currentUser || !currentUser.email || offBeaconSentForVisit) return;
+      offBeaconSentForVisit = true;
+      sendUserStatus(currentUser, 'OFF', true);
+    }
+
+    window.addEventListener('pagehide', markSessionOffOnExit);
+    window.addEventListener('beforeunload', markSessionOffOnExit);
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && currentUser && currentUser.email && offBeaconSentForVisit) {
+        offBeaconSentForVisit = false;
+        sendUserStatus(currentUser, 'ON', false);
+      }
+    });
+
+    function initAuthAndGallery() {
+      const savedUser = readStoredUser();
+      if (savedUser) {
+        applySignedInUser(savedUser);
+        return;
+      }
+
+      showAuthGateUI();
+
+      // Wait safely for async Google Identity Services client script if not yet loaded
+      if (window.google && google.accounts && google.accounts.id) {
+        renderGoogleSignInButton();
+      } else {
+        let attempts = 0;
+        const pollTimer = setInterval(() => {
+          attempts++;
+          if (window.google && google.accounts && google.accounts.id) {
+            clearInterval(pollTimer);
+            if (!currentUser) renderGoogleSignInButton();
+          } else if (attempts >= 50) {
+            clearInterval(pollTimer);
+            const statusEl = document.getElementById('authGateStatus');
+            if (statusEl && !currentUser) {
+              statusEl.textContent = mal
+                ? 'ഗൂഗിൾ സൈൻ-ഇൻ ലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല. പേജ് റീലോഡ് ചെയ്യുക.'
+                : 'Unable to load Google Sign-In button. Please disable ad blockers or reload the page.';
+            }
+          }
+        }, 150);
+      }
+    }
+
+    window.addEventListener('load', () => {
+      if (!currentUser) renderGoogleSignInButton();
+    });
+
+    initAuthAndGallery();
   </script>
 </body>
 
