@@ -9,6 +9,53 @@ function sanitizeFilename(name, fallback = 'kcs-photo.jpg') {
   return cleaned || fallback;
 }
 
+function escapeDriveQueryValue(val) {
+  return String(val || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+async function handleNamesLookup(req, res, targetFolder, rawNames, apiKey) {
+  const names = Array.from(
+    new Set(
+      String(rawNames || '')
+        .split(',')
+        .map((n) => n.trim())
+        .filter(Boolean)
+    )
+  ).slice(0, 50);
+
+  if (!names.length) {
+    res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
+    return res.status(200).json({ files: [], map: {} });
+  }
+
+  const nameClauses = names.map((n) => `name = '${escapeDriveQueryValue(n)}'`);
+  const query = `(${nameClauses.join(' or ')}) and '${targetFolder}' in parents and mimeType contains 'image/' and trashed = false`;
+
+  const params = new URLSearchParams({
+    q: query,
+    fields: 'files(id,name,mimeType)',
+    pageSize: '100',
+    supportsAllDrives: 'true',
+    includeItemsFromAllDrives: 'true',
+    key: apiKey
+  });
+
+  const data = await fetchDriveJson(`${DRIVE_API_BASE}?${params.toString()}`);
+  const files = (data.files || []).map((file) => ({
+    id: file.id,
+    name: file.name,
+    imageUrl: `/api/image?id=${encodeURIComponent(file.id)}`
+  }));
+
+  const map = {};
+  files.forEach((item) => {
+    map[item.name] = item;
+  });
+
+  res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
+  return res.status(200).json({ files, map });
+}
+
 async function fetchDriveJson(url) {
   const response = await fetch(url);
   const data = await response.json().catch(() => ({}));
@@ -119,6 +166,10 @@ module.exports = async function handler(req, res) {
     if (!SAFE_ID_REGEX.test(targetFolder)) {
       res.setHeader('Cache-Control', 'no-store');
       return res.status(400).json({ error: 'Invalid folderId parameter.' });
+    }
+
+    if (typeof req.query.names === 'string') {
+      return await handleNamesLookup(req, res, targetFolder, req.query.names, apiKey);
     }
 
     const pageToken =
