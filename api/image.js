@@ -1,7 +1,7 @@
 const { Readable } = require('stream');
 
 const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]+$/;
-const DEFAULT_SIZE = 1600;
+const DEFAULT_SIZE = 1200;
 const MIN_SIZE = 100;
 const MAX_SIZE = 4000;
 
@@ -27,6 +27,9 @@ async function fetchImageCandidate(url) {
   const contentType = (resp.headers.get('content-type') || '').toLowerCase();
   // Google Drive returns text/html when hitting a virus-scan interstitial or auth page
   if (contentType.includes('text/html')) {
+    if (resp.body && typeof resp.body.cancel === 'function') {
+      resp.body.cancel().catch(() => { });
+    }
     return null;
   }
 
@@ -58,13 +61,12 @@ module.exports = async function handler(req, res) {
     mode === 'original'
       ? [
           `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`,
-          `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=s${size}`,
+          `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w${size}`,
           `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${size}`
         ]
       : [
-          `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=s${size}`,
-          `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${size}`,
-          `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`
+          `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w${size}`,
+          `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${size}`
         ];
 
   try {
@@ -85,7 +87,7 @@ module.exports = async function handler(req, res) {
     res.statusCode = 200;
     res.setHeader('Content-Type', outputType);
     res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800');
 
     if (upstream.body && typeof Readable.fromWeb === 'function') {
       const nodeStream = Readable.fromWeb(upstream.body);

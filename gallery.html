@@ -370,6 +370,40 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .photo-card-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .quick-wa-btn {
+      border: none;
+      background: #25D366;
+      color: #ffffff;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      padding: 0;
+      transition: background 0.16s ease, transform 0.16s ease, opacity 0.16s ease;
+    }
+
+    .quick-wa-btn:hover {
+      background: #1ebe57;
+      transform: scale(1.06);
+    }
+
+    .quick-wa-btn:disabled {
+      opacity: 0.72;
+      cursor: wait;
     }
 
     .quick-dl-btn {
@@ -1184,8 +1218,16 @@
             </div>
             <div class="photo-meta">
               <span class="photo-name" title="${escapeHtml(photo.name)}">${escapeHtml(photo.name)}</span>
-              <button type="button" class="quick-dl-btn" title="Download" aria-label="Download photo"
-                onclick="event.stopPropagation(); downloadSinglePhoto(${index})">⬇️</button>
+              <div class="photo-card-actions">
+                <button type="button" class="quick-wa-btn" title="Send to WhatsApp" aria-label="Send to WhatsApp"
+                  onclick="event.stopPropagation(); shareCardWhatsApp(${index}, this)">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="#ffffff" aria-hidden="true">
+                    <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.6 5.96L0 24l6.29-1.65a11.87 11.87 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.18-3.47-8.42zM12.07 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.86 9.86 0 0 1-1.52-5.26C2.18 6.46 6.62 2.02 12.07 2.02c2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.9 6.99c0 5.45-4.44 9.89-9.89 9.89zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.08 4.5.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35z"/>
+                  </svg>
+                </button>
+                <button type="button" class="quick-dl-btn" title="Download" aria-label="Download photo"
+                  onclick="event.stopPropagation(); downloadSinglePhoto(${index})">⬇️</button>
+              </div>
             </div>
           </div>
         `;
@@ -1428,10 +1470,11 @@
 
     const MAX_MOBILE_SHARE_BATCH = 10;
 
-    async function sharePhotosToWhatsApp(items, triggerBtn) {
+    async function sharePhotosToWhatsApp(items, triggerBtn, options = {}) {
       if (!items.length) return;
 
       const message = buildWhatsAppMessage(items);
+      const isCompactBtn = Boolean(triggerBtn && triggerBtn.classList && triggerBtn.classList.contains('quick-wa-btn'));
 
       // Mobile browsers supporting Web Share API with actual image files
       if (canMobileShareFiles()) {
@@ -1439,12 +1482,14 @@
         const originalHtml = triggerBtn ? triggerBtn.innerHTML : '';
         if (triggerBtn) {
           triggerBtn.disabled = true;
-          triggerBtn.textContent = mal ? 'ചിത്രങ്ങൾ തയ്യാറാക്കുന്നു...' : '💬 Preparing photos...';
+          triggerBtn.textContent = isCompactBtn
+            ? '⏳'
+            : (mal ? 'ചിത്രങ്ങൾ തയ്യാറാക്കുന്നു...' : '💬 Preparing photos...');
         }
 
         try {
           const filePromises = shareBatch.map(async (photo) => {
-            const proxyUrl = `/api/image?id=${encodeURIComponent(photo.id)}`;
+            const proxyUrl = `/api/image?id=${encodeURIComponent(photo.id)}&size=1600`;
             const resp = await fetch(proxyUrl);
             if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
             const blob = await resp.blob();
@@ -1477,8 +1522,24 @@
         return;
       }
 
+      if (options && options.directDesktop) {
+        openWhatsAppApiUrl(message);
+        return;
+      }
+
       // Desktop browsers (or when file sharing is unsupported): open clean popover above bottom dock
       openWhatsAppPopover(items);
+    }
+
+    function shareSinglePhotoToWhatsApp(photo, triggerBtn) {
+      if (!photo) return;
+      return sharePhotosToWhatsApp([photo], triggerBtn, { directDesktop: true });
+    }
+
+    function shareCardWhatsApp(index, triggerBtn) {
+      const photo = currentPhotos[index];
+      if (!photo) return;
+      return shareSinglePhotoToWhatsApp(photo, triggerBtn);
     }
 
     function sendSelectedToWhatsApp() {
